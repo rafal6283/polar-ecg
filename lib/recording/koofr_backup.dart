@@ -193,6 +193,7 @@ const polarExchangeSources = [
   ('czynniki', 'Sen, posiłki, ruch, treningi i leki (Rytm Snu, Dziennik talerza, Doba, Forma, Teczka) – co poprzedza napady AF'),
   ('kreska-z', 'Kreska (zdarzenie AFIB)'),
   ('rytm-snu-rytm', 'Rytm Snu – nieregularny rytm z opaski (przypomnienie „zrób EKG”)'),
+  ('forma-rytm', 'Forma – ostrzeżenia o rytmie serca w treningu (przypomnienie „zrób EKG”)'),
 ];
 
 /// Epizody AF do Kreski i Doby przez Koofr (zamiast ręcznego eksportu pliku).
@@ -214,6 +215,8 @@ class _PolarExchange extends ExchangeAdapter {
     if (name.contains('/') || name.contains('..')) return;
     final dir = await exchangeDir((await Recorder.recordingsRoot()).parent);
     await File('${dir.path}/$name.json').writeAsBytes(data, flush: true);
-    if (name.startsWith('kreska-z') || name.startsWith('rytm-snu-rytm')) await EkgPrompt.notifyIfNeeded();
+    if (name.startsWith('kreska-z') || name.startsWith('rytm-snu-rytm') || name.startsWith('forma-rytm')) {
+      await EkgPrompt.notifyIfNeeded();
+    }
   }
 }

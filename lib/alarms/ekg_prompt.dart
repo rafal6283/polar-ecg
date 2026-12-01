@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../analysis/af_triggers.dart';
 import '../recording/recorder.dart';
 
-/// Przypomnienie „zrób EKG”: inna aplikacja (Rytm Snu – nieregularny rytm z opaski, Kreska – kliknięte
+/// Przypomnienie „zrób EKG”: inna aplikacja (Rytm Snu – nieregularny rytm z opaski, Forma – ostrzeżenie w treningu, Kreska – kliknięte
 /// zdarzenie AFIB) zgłosiła możliwy napad, a od tej chwili nie ma zapisu EKG. Pliki przychodzą przez Koofr.
 class EkgPrompt {
   /// Jak długo po sygnale ma sens przypominać (napad mógł już minąć).
@@ -34,10 +34,16 @@ class EkgPrompt {
       }
       try {
         final j = jsonDecode(text);
-        if (j is! Map || j['format'] != 'wymiana-zdarzen' || j['source'] != 'rytm-snu-rytm') continue;
+        if (j is! Map || j['format'] != 'wymiana-zdarzen') continue;
+        final label = switch (j['source']) {
+          'rytm-snu-rytm' => 'Rytm Snu: nieregularny rytm',
+          'forma-rytm' => 'Forma: ostrzeżenie o rytmie w treningu',
+          _ => null,
+        };
+        if (label == null) continue;
         for (final e in (j['events'] as List? ?? const [])) {
           if (e is Map && e['type'] == 'af' && e['start'] is num) {
-            take(DateTime.fromMillisecondsSinceEpoch((e['start'] as num).toInt()), 'Rytm Snu: nieregularny rytm');
+            take(DateTime.fromMillisecondsSinceEpoch((e['start'] as num).toInt()), label);
           }
         }
       } catch (_) {}
