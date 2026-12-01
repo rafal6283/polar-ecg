@@ -97,7 +97,7 @@ Future<Uint8List> buildCardioReport({
         tile('Obciążenie AF', d.burdenPct == null ? '–' : '${num0(d.burdenPct, 1)}%'),
         tile('Łączny czas w AF', dur(d.afSec)),
         tile('Najdłuższy napad',
-            d.longest == null ? '–' : '${dur(d.longest!.end.difference(d.longest!.start).inMilliseconds / 1000)}'),
+            d.longest == null ? '–' : dur(d.longest!.end.difference(d.longest!.start).inMilliseconds / 1000)),
         tile('Tętno w AF (śr. / maks.)', '${num0(d.hrInAf)} / ${num0(d.hrMaxInAf)} /min'),
         tile('W spoczynku / przy wysiłku', '$rest / $ex'),
         tile('Najczęstsza pora', partOfDay()),
