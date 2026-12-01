@@ -16,6 +16,7 @@ import '../analysis/rhythm_at.dart';
 import '../recording/markers.dart';
 
 part 'summary_report.dart';
+part 'cardio_report.dart';
 
 /// Dane osoby do nagłówka raportu.
 class ReportPerson {

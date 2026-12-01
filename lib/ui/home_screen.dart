@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
+import '../alarms/ekg_prompt.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 
 import '../analysis/analysis_result.dart';
@@ -116,7 +118,13 @@ class MonitorPage extends StatelessWidget {
                 ),
             ],
           ),
-          body: connected ? _LiveView(controller: controller) : _ScanView(controller: controller),
+          body: Column(children: [
+            EkgPromptBanner(
+              onCheck: () =>
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => RhythmCheckScreen(controller: controller))),
+            ),
+            Expanded(child: connected ? _LiveView(controller: controller) : _ScanView(controller: controller)),
+          ]),
         );
       },
     );

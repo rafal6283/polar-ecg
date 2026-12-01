@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -166,6 +167,36 @@ Future<void> shareSummaryReport(BuildContext context, List<Directory> dirs) asyn
   }
 }
 
+/// Raport dla kardiologa (1 strona, napady AF z [days] dni) → udostępnij.
+Future<void> shareCardioReport(BuildContext context, {int days = 90}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final root = await Recorder.recordingsRoot();
+    final tmp = await getTemporaryDirectory();
+    final rows = <Map<String, dynamic>>[];
+    for (final d in root.listSync().whereType<Directory>()) {
+      final f = File('${d.path}/$summaryFile');
+      if (!f.existsSync()) continue;
+      try {
+        rows.add(jsonDecode(f.readAsStringSync()) as Map<String, dynamic>);
+      } catch (_) {}
+    }
+    final s = AppSettings.instance;
+    final pdf = await buildCardioReport(
+      rows: rows,
+      journal: await Journal.load(root.parent),
+      hrv: await HrvHistory.load(root.parent),
+      person: ReportPerson(name: s.name, age: s.age, sex: s.sex),
+      fontData: await loadReportFonts(),
+      days: days,
+    );
+    final file = File('${tmp.path}/raport_kardiolog_${_stamp()}.pdf')..writeAsBytesSync(pdf);
+    await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], subject: 'Raport dla kardiologa – napady AF'));
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('Nie udało się przygotować raportu: $e')));
+  }
+}
+
 /// Wybór okresu raportu zbiorczego.
 Future<void> pickSummaryReport(BuildContext context) async {
   final days = await showModalBottomSheet<int>(
@@ -173,6 +204,13 @@ Future<void> pickSummaryReport(BuildContext context) async {
     showDragHandle: true,
     builder: (ctx) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(
+          leading: const Icon(Icons.favorite_outline),
+          title: const Text('Raport dla kardiologa (1 strona)'),
+          subtitle: const Text('Napady AF z 3 miesięcy: liczba, czas, tętno, okoliczności, leki'),
+          onTap: () => Navigator.pop(ctx, -90),
+        ),
+        const Divider(),
         const ListTile(title: Text('Raport zbiorczy PDF'), subtitle: Text('Dla lekarza: okres, dzień po dniu, zdarzenia, HRV')),
         for (final (d, t) in [(7, 'Ostatnie 7 dni'), (30, 'Ostatnie 30 dni'), (0, 'Wszystkie zapisy')])
           ListTile(leading: const Icon(Icons.date_range), title: Text(t), onTap: () => Navigator.pop(ctx, d)),
@@ -180,6 +218,7 @@ Future<void> pickSummaryReport(BuildContext context) async {
     ),
   );
   if (days == null || !context.mounted) return;
+  if (days < 0) return shareCardioReport(context, days: -days);
   final root = await Recorder.recordingsRoot();
   final since = DateTime.now().subtract(Duration(days: days));
   final dirs = <Directory>[];
