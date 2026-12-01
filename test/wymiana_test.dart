@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:polar_ecg/alarms/ekg_prompt.dart';
 import 'package:koofr_backup_ui/koofr_backup_ui.dart';
 import 'package:polar_ecg/analysis/af_triggers.dart';
 import 'package:polar_ecg/recording/koofr_backup.dart';
@@ -16,6 +17,8 @@ void main() {
       final text = wymianaPrzyklady[n]!;
       if (n.startsWith('czynniki-')) {
         expect(parseFactors(text), isNotNull, reason: n);
+      } else if (n == 'rytm-snu-rytm' || n == 'forma-rytm') {
+        expect(EkgPrompt.latestSignal([text]), isNotNull, reason: n); // przypomnienie „zrób EKG”
       } else {
         expect(parseKreskaTracker(text), isNotNull, reason: n);
       }
